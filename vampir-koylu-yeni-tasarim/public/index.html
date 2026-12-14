@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vampir Köylü</title>
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg">
+<meta name="theme-color" content="#161c3a"><meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#110f2e;--low:#2b1d4f;--panel:#241f4a;--line:#4a4180;--moon:#ffd97d;--blood:#d63a55;--ink:#f4f1ff;--dim:#b3acd8;--orb:#ffe9a8;color-scheme:dark}
+body[data-phase=day],body[data-phase=vote]{--sky:#24406b;--low:#8a4a62;--panel:#2c2a55;--line:#66619a;--orb:#ffb347;--dim:#e0daf5}
+body[data-phase=night]{--sky:#07081c;--low:#1b1442}
+*{box-sizing:border-box}
+html{background:var(--sky)}
+body{margin:0;min-height:100vh;color:var(--ink);font:500 17px/1.45 Nunito,system-ui,sans-serif;background:linear-gradient(var(--sky),var(--low)) fixed;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body.flash{background:var(--moon)}
+main{max-width:460px;margin:auto;padding:0 18px 32px}
+#sky{position:relative;height:132px;margin:0 -18px 8px;overflow:hidden}
+#sky i{position:absolute;right:34px;top:20px;width:66px;height:66px;border-radius:50%;background:var(--orb);box-shadow:0 0 45px 8px color-mix(in srgb,var(--orb) 45%,transparent)}
+#sky svg{position:absolute;bottom:0;width:100%;height:72px;fill:#0b0920}
+h1,h2,.big{font-family:'Grenze Gotisch',Georgia,serif;margin:8px 0 14px;line-height:1.05;text-align:center}
+h1{font-size:3.6rem;color:var(--moon);text-shadow:0 4px 0 #6b1f3a} h2{font-size:2.4rem}
+p{text-align:center;color:var(--dim)}
+input,select,button{font:inherit;color:var(--ink);border-radius:14px;border:2px solid var(--line);background:var(--panel);padding:12px 14px;min-height:50px}
+input{width:100%;margin-bottom:8px;text-align:center;font-weight:800}
+#code{text-transform:uppercase;letter-spacing:.2em}
+button{font-weight:800;cursor:pointer} button:active:enabled{transform:translateY(2px)} button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--moon);outline-offset:2px}
+.main,.alt{display:block;width:100%;margin-top:12px}
+.main{background:var(--moon);border-color:var(--moon);color:#2a1a05;box-shadow:0 4px 0 #a87524}
+.alt{border-color:var(--moon);color:var(--moon)}
+[data-type=quit]{display:block;margin:24px auto 0;background:none;border:0;color:var(--dim);text-decoration:underline}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px;padding:8px 10px 8px 16px;min-height:58px;border-radius:16px;background:var(--panel)}
+.row span{flex:1;font-weight:800} .row small{color:var(--dim);font-weight:500}
+.row>button:only-child{width:100%}
+.row:has(>button:only-child){padding:0;background:none;min-height:0}
+.dead{opacity:.45;text-decoration:line-through}
+.talk{background:var(--moon);color:#2a1a05} .talk small{color:#2a1a05} h2.talk{padding:12px;border-radius:16px}
+button.on{background:var(--blood);border-color:#ff9aab}
+.news{color:var(--ink);background:color-mix(in srgb,var(--blood) 35%,var(--panel));border:2px solid var(--blood);border-radius:16px;padding:12px 16px}
+.code{font-size:4.6rem;letter-spacing:.14em;color:var(--moon);border:3px dashed var(--line);border-radius:20px;padding:6px 0 6px .14em}
+#card{position:relative;height:250px;overflow:hidden;border-radius:24px;background:radial-gradient(circle at 50% 30%,#e8546c,#7c1b3c);text-align:center;margin-bottom:16px;border:3px solid var(--moon);display:none}
+#role{padding:52px 18px 0;font-weight:800} #role .big{font-size:3.2rem;display:block}
+#cover{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#2a1530 0 30px,#341a3a 30px 60px);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:12px;touch-action:none;user-select:none;cursor:grab}
+#cover .big{font-size:4.6rem;color:var(--moon)}
+#msg{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:430px;margin:auto;text-align:center;font-weight:800;background:var(--blood);padding:14px;border-radius:14px;display:none}
+@media(prefers-reduced-motion:no-preference){#cover{transition:transform .25s}body,#sky i{transition:background .8s}}
+</style></head><body>
+<main>
+<div id="sky" aria-hidden="true"><i></i><svg viewBox="0 0 400 72" preserveAspectRatio="none"><path d="M0 72V50L25 30l25 20v-8h12L90 20l28 25 14-10 20 18V30l9-22 9 22v24l30-16 34 24 22-28 26 22V36l16-14 16 14v14l24-20 28 24 24-14v32z"/></svg></div>
+<div id="card"><div id="role"></div><div id="cover" tabindex="0"><span class="big">ŞŞŞ!</span><span>Kimse bakmıyorken yukarı kaydır ↑</span></div></div>
+<div id="app"></div>
+</main>
+<div id="msg" role="alert"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+let S, es, sess, buzz, audio;
+try { sess = JSON.parse(localStorage.vk); } catch {}
+const ICON = {Köylü:'🌾',Vampir:'🦇',Doktor:'💉',Depresif:'🌧️',Keko:'🔫',Detektif:'🔎'};
+const INFO = {Köylü:'Vampirleri oylayıp köyden at.',Vampir:'Geceleri birini öldür. Herkesi bitir.',Doktor:'Geceleri birini ölümden koru.',Depresif:'Kendini oylattır. Atılırsan kazanırsın.',Keko:'Maçta bir gece birini vurabilirsin.',Detektif:'Her gece birinin rolüne bak.'};
+
+async function api(type, data = {}) {
+  try {
+    const res = await fetch('/api', {method:'POST', body: JSON.stringify({type, ...sess, ...data})});
+    const out = await res.json();
+    if (res.status === 404) leave();
+    if (out.error) return toast(out.error);
+    return out;
+  } catch { toast('Sunucuya ulaşılamadı. İnternetini kontrol et.'); }
+}
+function toast(t) { $('#msg').textContent = t; $('#msg').style.display = 'block'; setTimeout(() => $('#msg').style.display = 'none', 3000); }
+function leave() { es?.close(); sess = S = null; try { localStorage.removeItem('vk'); } catch {} render(); }
+function connect() {
+  es = new EventSource(`/events?code=${sess.code}&token=${sess.token}`);
+  es.onmessage = e => {
+    const n = JSON.parse(e.data);
+    if (S && n.speaker === n.me.id && n.buzz !== buzz) alertMe();
+    if (S?.phase !== n.phase) setCover(false);
+    buzz = n.buzz; S = n; render();
+  };
+  es.onerror = () => { if (es.readyState === 2) leave(); };
+}
+function alertMe() {
+  navigator.vibrate?.([400,150,400]);
+  document.body.classList.add('flash'); setTimeout(() => document.body.classList.remove('flash'), 700);
+  if (audio) { const o = audio.createOscillator(); o.connect(audio.destination); o.start(); o.stop(audio.currentTime + .25); }
+}
+addEventListener('pointerdown', () => { audio ||= new AudioContext(); audio.resume(); navigator.wakeLock?.request('screen').catch(() => {}); });
+
+async function enter(type) {
+  const out = await api(type, {name: $('#name').value, code: $('#code').value.trim().toUpperCase()});
+  if (!out) return;
+  sess = out; try { localStorage.vk = JSON.stringify(out); } catch {}
+  connect();
+}
+
+// ŞŞŞ kapağı: hazır olurken açık kalır, sonrasında yalnızca basılı tutarken görünür
+const cover = $('#cover'); let y0 = null;
+const setCover = open => cover.style.transform = open ? 'translateY(-85%)' : '';
+cover.onpointerdown = e => { y0 = e.clientY; cover.setPointerCapture(e.pointerId); };
+cover.onpointermove = e => { if (y0 !== null) cover.style.transform = `translateY(${Math.min(0, e.clientY - y0)}px)`; };
+cover.onpointerup = cover.onpointercancel = e => {
+  const open = y0 - e.clientY > 70; y0 = null;
+  setCover(open && S.phase === 'reveal');
+  if (open && S.phase === 'reveal') { cover.dataset.seen = 1; render(); }
+};
+cover.onkeydown = e => { if (e.key === 'Enter') { setCover(!cover.style.transform); cover.dataset.seen = 1; render(); } };
+
+const btn = (label, type, data = {}, cls = 'main', off) => `<button class="${cls}" data-type="${type}" data-arg='${JSON.stringify(data)}' ${off ? 'disabled' : ''}>${label}</button>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-type]'); if (!b) return;
+  const t = b.dataset.type;
+  if (t === 'create' || t === 'join') return enter(t);
+  if (t === 'quit') return api('kick', {target: S.me.id}).then(leave);
+  api(t, {...JSON.parse(b.dataset.arg), ...(t === 'random' ? {vampires: $('#vn').value} : {})});
+});
+document.addEventListener('change', e => { if (e.target.dataset.role) api('setRole', {target: e.target.dataset.role, role: e.target.value}); });
+
+function render() {
+  const app = $('#app'), card = $('#card');
+  document.body.dataset.phase = S?.phase || 'home';
+  if (!S) {
+    card.style.display = 'none';
+    app.innerHTML = `<h1>Vampir Köylü</h1><p>Aynı odadaki arkadaşlarınla oyna. Herkes kendi telefonundan katılır.</p><input id="name" maxlength="16" placeholder="Adın">${btn('Oda kur','create')}<p>Ya da arkadaşının odasına gir:</p><input id="code" maxlength="4" placeholder="Oda kodu">${btn('Odaya katıl','join',{},'alt')}`;
+    return;
+  }
+  const {me, phase, isMod, isHost, players} = S;
+  const gamers = players.filter(p => p.id !== S.modId);
+  card.style.display = !isMod && me.role && !['lobby','end'].includes(phase) ? 'block' : 'none';
+  if (me.role) {
+    const mates = me.role === 'Vampir' ? players.filter(p => p.role === 'Vampir' && p.id !== me.id).map(p => esc(p.name)).join(', ') : '';
+    $('#role').innerHTML = `<span class="big">${ICON[me.role]} ${me.role}</span>${INFO[me.role]}${mates ? `<br>Diğer vampirler: ${mates}` : ''}`;
+  }
+  const list = extra => gamers.map(p => `<div class="row ${p.alive ? '' : 'dead'} ${S.speaker === p.id ? 'talk' : ''}"><span>${esc(p.name)} ${p.online ? '' : '<small>bağlantı yok</small>'}${p.role && isMod ? ` <small>${p.role}</small>` : ''}</span>${extra(p)}</div>`).join('');
+  const choices = (ok, skip) => players.filter(p => p.id !== S.modId && p.alive && ok(p)).map(p => `<div class="row">${btn(esc(p.name),'pick',{target:p.id},me.pick === p.id ? 'on' : '')}</div>`).join('') + (skip ? btn(skip,'pick',{target:'pas'},me.pick === '' || me.pick === 'pas' ? 'on' : '') : '');
+  const name = id => id === 'pas' ? 'Pas' : id === '' ? 'Kimse' : esc(players.find(p => p.id === id)?.name || '');
+  let h = S.news ? `<p class="news">${esc(S.news)}</p>` : '';
+
+  if (phase === 'lobby') {
+    h = `<p>Oda kodu</p><div class="big code">${S.code}</div><p>${gamers.length} oyuncu (4–12). Yönetici: ${esc(players.find(p => p.id === S.modId).name)}</p>`;
+    h += players.map(p => `<div class="row"><span>${esc(p.name)}${p.id === S.modId ? ' 👑' : ''}</span>${isMod && p.id !== S.modId ? `<select data-role="${p.id}" aria-label="Rol"><option>Rol seç</option>${Object.keys(ICON).map(r => `<option ${p.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>` : ''}${isHost && p.id !== S.modId ? btn('👑','setMod',{target:p.id},'') : ''}${isHost && p.id !== me.id ? btn('✕','kick',{target:p.id},'') : ''}${isHost && p.id === me.id && !isMod ? btn('👑','setMod',{target:p.id},'') : ''}</div>`).join('');
+    if (isMod) h += `<p><select id="vn" aria-label="Vampir sayısı"><option value="0">Otomatik vampir</option><option value="1">1 vampir</option><option value="2">2 vampir</option><option value="3">3 vampir</option></select></p>${btn('Rolleri rastgele dağıt','random',{},'alt')}${btn('Oyunu başlat','start',{},'main',gamers.length < 4 || gamers.some(p => !p.role))}`;
+    else h += '<p>Yöneticinin oyunu başlatmasını bekle.</p>';
+    h += `<button data-type="quit">Odadan çık</button>`;
+  } else if (phase === 'reveal') {
+    if (isMod) h += `<h2>Herkes rolüne bakıyor</h2>${list(p => p.ready ? '✅' : '⏳')}${btn('Beklemeden başlat','forceStart')}`;
+    else h += btn(me.ready ? 'Diğerleri bekleniyor' : 'Hazır ol','ready',{},'main',me.ready || !cover.dataset.seen);
+  } else if (phase === 'day') {
+    h += `<h2>Gündüz</h2>`;
+    if (isMod) h += `<p>Konuşturmak istediğin kişiye dokun.</p>${list(p => p.alive ? btn('🎤','speak',{target:p.id},'') : '')}${btn('Oylama sırası','vote')}${btn('Geceye geç','night')}`;
+    else h += `${S.speaker === me.id ? '<h2 class="talk">Söz sende!</h2>' : ''}${me.alive ? '' : '<p>Öldün. Sessizce izle.</p>'}${me.seen ? `<p class="news">Gece baktığın: ${esc(me.seen)}</p>` : ''}${list(() => '')}`;
+  } else if (phase === 'night') {
+    h = `<h2>Gece oldu</h2>`;
+    if (isMod) h += list(p => `<small>${p.pick !== undefined ? '→ ' + name(p.pick) : ['Köylü','Depresif'].includes(p.role) || !p.alive ? '' : '⏳'}</small>`) + btn('Sabah olsun','dawn');
+    else if (!me.alive) h += '<p>Öldün. Gözlerini kapat.</p>';
+    else if (me.role === 'Vampir') h += '<p>Kimi öldüreceksin?</p>' + choices(p => p.role !== 'Vampir');
+    else if (me.role === 'Doktor') h += '<p>Kimi koruyacaksın?</p>' + choices(() => true);
+    else if (me.role === 'Detektif') h += me.seen ? `<p class="news">${esc(me.seen)}</p>` : '<p>Kimin rolüne bakacaksın?</p>' + choices(p => p.id !== me.id);
+    else if (me.role === 'Keko' && !me.kekoUsed) h += '<p>Tek kurşunun var.</p>' + choices(p => p.id !== me.id, 'Bu gece vurma');
+    else h += '<p>Uyu. Sabahı bekle.</p>';
+  } else if (phase === 'vote') {
+    h += '<h2>Oylama</h2>';
+    if (isMod) h += list(p => `<small>${p.pick ? '→ ' + name(p.pick) : p.alive ? '⏳' : ''}</small>`) + btn('Oylamayı bitir','closeVote');
+    else h += me.alive ? '<p>Kimi atıyoruz?</p>' + choices(p => p.id !== me.id, 'Pas') : '<p>Ölüler oy kullanamaz.</p>';
+  } else {
+    h += `<h1>${esc(S.winner)}</h1>${players.filter(p => p.id !== S.modId).map(p => `<div class="row"><span>${esc(p.name)}</span>${ICON[p.role]} ${p.role}</div>`).join('')}${isMod ? btn('Yeni oyun','again') : ''}`;
+  }
+  if (phase === 'lobby') delete cover.dataset.seen;
+  app.innerHTML = h;
+}
+render(); if (sess) connect();
+</script></body></html>
